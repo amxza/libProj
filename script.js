@@ -1,130 +1,129 @@
-const newBookBtn = document.getElementById("newBookBtn");
-const bookModal = document.getElementById("bookModal");
-const library = document.querySelector("#library");
-const cardBtns = document.querySelector(".card-buttons");
-const bookForm = document.getElementById("bookForm");
-const cancelBtn = document.getElementById("cancelBtn");
+class Book {
+  constructor(title, author, pages, isRead) {
+    this._id = crypto.randomUUID();
+    this.title = title;
+    this.author = author;
+    this.pages = pages;
+    this.isRead = isRead;
+  }
 
-function Book(title, author, pages, isRead) {
-  // the constructor...
-  this.id = crypto.randomUUID();
-  this.title = title;
-  this.author = author;
-  this.pages = pages;
-  this.isRead = isRead;
+  get id() {
+    return this._id;
+  }
 
+  toggleRead() {
+    this.isRead = !this.isRead;
+  }
 }
 
-function getBookId(book) {
-  return book.id;
-}
+class Library {
+  constructor() {
+    this.books = [];
 
+    // Cache DOM elements
+    this.libraryEl = document.querySelector("#library");
+    this.newBookBtn = document.getElementById("newBookBtn");
+    this.bookModal = document.getElementById("bookModal");
+    this.bookForm = document.getElementById("bookForm");
+    this.cancelBtn = document.getElementById("cancelBtn");
 
+    this.bindEvents();
+    this.displayBooks();
+  }
 
-const myLibrary = [];
+  bindEvents() {
+    this.newBookBtn.addEventListener("click", () => {
+      this.bookModal.showModal();
+    });
 
+    this.cancelBtn.addEventListener("click", () => {
+      this.bookModal.close();
+    });
 
+    this.bookForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      this.handleFormSubmit();
+    });
+  }
 
-function displayBooks() {
-  library.innerHTML = "";
-  for(const book of myLibrary) {
+  handleFormSubmit() {
+    const title = document.getElementById("title").value.trim();
+    const author = document.getElementById("author").value.trim();
+    const pages = Number(document.getElementById("pages").value);
+    const isRead = document.getElementById("isRead").checked;
+
+    this.addBook(title, author, pages, isRead);
+    this.bookForm.reset();
+    this.bookModal.close();
+  }
+
+  addBook(title, author, pages, isRead) {
+    const newBook = new Book(title, author, pages, isRead);
+    this.books.push(newBook);
+    this.displayBooks();
+  }
+
+  removeBook(bookId) {
+    const bookIndex = this.books.findIndex((book) => book.id === bookId);
+    if (bookIndex !== -1) {
+      this.books.splice(bookIndex, 1);
+    }
+    this.displayBooks();
+  }
+
+  createBookCard(book) {
     const div = document.createElement("div");
+    div.classList.add("card");
+
     const h3 = document.createElement("h3");
+    h3.classList.add("card-title");
+    h3.textContent = book.title;
+
     const pAuthor = document.createElement("p");
+    pAuthor.classList.add("card-author");
+    pAuthor.textContent = `by ${book.author}`;
+
     const pPages = document.createElement("p");
+    pPages.classList.add("card-pages");
+    pPages.textContent = `${book.pages} pages`;
+
     const pRead = document.createElement("p");
+    pRead.classList.add("card-status", book.isRead ? "read" : "not-read");
+    pRead.textContent = book.isRead ? "Read" : "Not Read";
 
     const divBtns = document.createElement("div");
-    const toggleBtn = document.createElement("button");
-    const deleteBtn = document.createElement("button");
     divBtns.classList.add("card-buttons");
+
+    const toggleBtn = document.createElement("button");
     toggleBtn.classList.add("toggle-read-btn");
-    toggleBtn.textContent = "Toggle Read"
+    toggleBtn.textContent = "Toggle Read";
+    toggleBtn.addEventListener("click", () => {
+      book.toggleRead();
+      this.displayBooks();
+    });
+
+    const deleteBtn = document.createElement("button");
     deleteBtn.classList.add("remove-btn");
     deleteBtn.textContent = "Remove";
     deleteBtn.dataset.id = book.id;
-
-    divBtns.append(toggleBtn);
-    divBtns.append(deleteBtn);
-
-    toggleBtn.addEventListener("click", () => {
-      if(book.isRead === true) {
-        book.isRead = false;
-        pRead.classList.remove("card-status", "read");
-        pRead.classList.add("card-status", "not-read");
-        pRead.textContent = "Not Read";
-      }
-      else if(book.isRead === false) {
-        book.isRead = true;
-        pRead.classList.remove("card-status", "not-read");
-        pRead.classList.add("card-status", "read");
-        pRead.textContent = "Read";
-      }
+    deleteBtn.addEventListener("click", () => {
+      this.removeBook(book.id);
     });
 
-    deleteBtn.addEventListener("click", (event) => {
-      const targetId = event.target.dataset.id;
-      removeBook(targetId);
-    });
-    
+    divBtns.append(toggleBtn, deleteBtn);
+    div.append(h3, pAuthor, pPages, pRead, divBtns);
 
-    div.classList.add("card");
-    h3.classList.add("card-title");
-    pAuthor.classList.add("card-author");
-    pPages.classList.add("card-pages")
-    if (book.isRead === true) {
-      pRead.classList.add("card-status", "read");
-      pRead.textContent = "Read";
+    return div;
+  }
+
+  displayBooks() {
+    this.libraryEl.innerHTML = "";
+    for (const book of this.books) {
+      const card = this.createBookCard(book);
+      this.libraryEl.append(card);
     }
-    else {
-      pRead.classList.add("card-status", "not-read");
-      pRead.textContent = "Not Read";
-    }
-    h3.textContent = book.title;
-    pAuthor.textContent = `by ${book.author}`;
-    pPages.textContent = `${book.pages} pages`;
-    div.append(h3);
-    div.append(pAuthor);
-    div.append(pPages);
-    div.append(pRead);
-    div.append(divBtns);
-    library.append(div);
-  }  
+  }
 }
 
-
-
-newBookBtn.addEventListener("click", () => {
-  bookModal.showModal();
-});
-
-cancelBtn.addEventListener("click", () => {
-  bookModal.close();
-})
-
-bookForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-
-  const title = document.getElementById("title").value.trim();
-  const author = document.getElementById("author").value.trim();
-  const pages = Number(document.getElementById("pages").value);
-  const isRead = document.getElementById("isRead").checked;
-
-  const newBook = new Book(title, author, pages, isRead);
-  myLibrary.push(newBook);
-  
-  displayBooks();
-  bookForm.reset();
-  bookModal.close();
-})
-
-function removeBook(bookID) {
-    const bookIndex = myLibrary.findIndex(book => book.id === bookID);
-    if (bookIndex !== -1) {
-        myLibrary.splice(bookIndex, 1);
-    }
-    displayBooks();
-}
-
-displayBooks();
-
+// Initialize the app
+const myLibrary = new Library();
